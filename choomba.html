@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>4096 — LUCA HELGERT // TECHNICAL ARTIST</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --y:#fcee0a; --c:#00f0ff; --r:#ff003c; --bg:#0a0a0c; --panel:#101014; --panel2:#16161c;
+    --txt:#e8e8e3; --dim:#8a8a92; --line:#2a2a33;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:'Rajdhani',sans-serif}
+  body{display:flex;flex-direction:column}
+  .mono{font-family:'Share Tech Mono',monospace}
+  .cut{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+
+  /* ===== HEADER HUD ===== */
+  header{height:58px;flex:0 0 58px;display:flex;align-items:center;gap:16px;padding:0 14px;background:linear-gradient(180deg,#131318,#0c0c0f);border-bottom:2px solid var(--y);z-index:30;position:relative}
+  header .logo{font-weight:700;font-size:26px;letter-spacing:2px;color:var(--y);line-height:1}
+  header .logo span{color:var(--txt)}
+  header .role{font-size:12px;letter-spacing:3px;color:var(--c);text-transform:uppercase;line-height:1.25}
+  header .spacer{flex:1}
+  header .stat{text-align:right;font-size:11px;color:var(--dim);letter-spacing:1px;line-height:1.3}
+  header .stat b{color:var(--txt);font-size:14px}
+  .btn{display:inline-block;background:var(--y);color:#000;font-weight:700;letter-spacing:1.5px;font-size:13px;padding:9px 14px;text-decoration:none;border:none;cursor:pointer;text-transform:uppercase;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+  .btn:hover{background:var(--c)}
+  .btn.ghost{background:transparent;color:var(--c);border:1px solid var(--c)}
+  .btn.ghost:hover{background:rgba(0,240,255,.12);color:var(--c)}
+  .btn.red{background:var(--r);color:#fff}
+  .btn.red:hover{background:#ff335f}
+
+  /* ===== LAYOUT ===== */
+  main{flex:1;display:flex;min-height:0;position:relative}
+  /* INVENTORY (left) */
+  #inventory{width:288px;flex:0 0 288px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:20}
+  .panelhead{padding:10px 12px 6px;font-size:12px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+  .panelhead b{color:var(--y)}
+  #items{overflow-y:auto;padding:2px 10px 12px;scrollbar-width:thin;scrollbar-color:var(--y) #000}
+  .item{display:flex;gap:10px;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--dim);color:var(--txt);padding:9px 10px;margin-bottom:8px;cursor:pointer;font-family:inherit}
+  .item:hover{border-color:var(--c)}
+  .item.sel{border-color:var(--y);background:#1d1d12}
+  .item .ic{font-size:20px;line-height:1.1}
+  .item .nm{font-weight:700;font-size:15px;letter-spacing:.5px;line-height:1.1}
+  .item .tp{font-size:11px;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase}
+  .rar-LEGENDARY{border-left-color:var(--y)!important}.rar-LEGENDARY .tp{color:var(--y)}
+  .rar-ICONIC{border-left-color:var(--r)!important}.rar-ICONIC .tp{color:var(--r)}
+  .rar-EPIC{border-left-color:#b26bff!important}.rar-EPIC .tp{color:#b26bff}
+  .rar-RARE{border-left-color:var(--c)!important}.rar-RARE .tp{color:var(--c)}
+  #skills{border-top:1px solid var(--line);padding-bottom:10px}
+  .chip{display:inline-block;border:1px solid var(--line);background:#0c0c10;color:var(--txt);font-size:12px;letter-spacing:1px;padding:4px 8px;margin:0 0 6px 6px}
+  .chip b{color:var(--c)}
+
+  /* STAGE (center) */
+  #stage{flex:1;position:relative;min-width:0;background:radial-gradient(1200px 600px at 50% 30%,#17171f 0%,#0a0a0c 60%)}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #stagehud{position:absolute;top:10px;left:12px;pointer-events:none;z-index:5}
+  #stagehud .big{font-size:20px;font-weight:700;letter-spacing:2px;color:#fff;text-shadow:0 0 12px rgba(0,240,255,.6)}
+  #stagehud .sub{font-size:11px;letter-spacing:2px;color:var(--c)}
+  #hint{position:absolute;bottom:10px;left:12px;font-size:11px;letter-spacing:1.5px;color:var(--dim);z-index:5;pointer-events:none}
+  #layers{position:absolute;bottom:10px;right:12px;display:flex;gap:6px;z-index:6;flex-wrap:wrap;justify-content:flex-end}
+  .lbtn{background:rgba(10,10,14,.85);color:var(--dim);border:1px solid var(--line);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1px;padding:7px 10px;cursor:pointer;text-transform:uppercase}
+  .lbtn:hover{color:var(--txt);border-color:var(--c)}
+  .lbtn.on{color:#000;background:var(--c);border-color:var(--c);font-weight:700}
+  .lbtn.warn.on{background:var(--r);border-color:var(--r);color:#fff}
+
+  /* INSPECTOR (right) */
+  #inspector{width:300px;flex:0 0 300px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:20;overflow-y:auto;scrollbar-width:thin}
+  #insp-body{padding:4px 14px 16px}
+  #insp-body h2{font-size:22px;letter-spacing:1px;line-height:1.05;margin:2px 0 2px}
+  #insp-body .rar{font-size:11px;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px}
+  #insp-body p{font-size:14.5px;line-height:1.45;color:#cfcfc8;margin-bottom:10px}
+  .kv{display:flex;justify-content:space-between;border-bottom:1px dashed #26262e;padding:5px 0;font-size:13px}
+  .kv span{color:var(--dim);letter-spacing:1.5px;text-transform:uppercase;font-size:11px;padding-top:2px}
+  .kv b{color:var(--txt);text-align:right}
+  #insp-body .acts{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  #objbox{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+  #objbox .mono{font-size:12px;color:var(--c);word-break:break-all}
+
+  /* BOOT OVERLAY */
+  #boot{position:fixed;inset:0;background:#050506;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+  #boot .t1{font-size:clamp(38px,8vw,84px);font-weight:700;letter-spacing:6px;color:var(--y);line-height:.95}
+  #boot .t2{font-size:clamp(12px,2.4vw,16px);letter-spacing:4px;color:var(--c);text-transform:uppercase}
+  #boot .err{color:var(--r);font-size:12px;min-height:16px}
+  #bootbar{width:min(420px,80vw);height:8px;background:#1a1a20;border:1px solid var(--line)}
+  #bootfill{height:100%;width:0%;background:var(--y);transition:width .18s}
+  .glitching{animation:gl .12s infinite}
+  @keyframes gl{0%{transform:translate(0)}25%{transform:translate(-3px,1px);filter:hue-rotate(90deg)}50%{transform:translate(3px,-1px)}75%{transform:translate(-1px,-2px);filter:invert(.08)}100%{transform:translate(0)}}
+  #boot .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+
+  /* MOBILE */
+  #mobilebar{display:none}
+  @media (max-width:900px){
+    header .stat{display:none}
+    #inventory,#inspector{position:absolute;top:0;bottom:0;transition:transform .25s;box-shadow:0 0 40px #000}
+    #inventory{left:0;transform:translateX(-105%)}
+    #inspector{right:0;transform:translateX(105%)}
+    body.show-inv #inventory{transform:none}
+    body.show-insp #inspector{transform:none}
+    #mobilebar{display:flex;gap:8px;position:absolute;bottom:52px;left:12px;z-index:40}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= BOOT ================= -->
+<div id="boot">
+  <div class="t1" id="bootTitle">4096</div>
+  <div class="t2">Guilty Lane build // portfolio sector</div>
+  <div id="bootbar"><div id="bootfill"></div></div>
+  <div class="err mono" id="bootErr">&nbsp;</div>
+  <div class="row">
+    <button class="btn" id="jackin" style="visibility:hidden">▶ Jack In</button>
+    <a class="btn ghost" href="index.html">Recruiter? Skip to classic portfolio</a>
+  </div>
+  <div class="mono" style="color:var(--dim);font-size:11px">ERR_TROLLEY_4096 // 12 junctions detected // no scrolling beyond this point</div>
+</div>
+
+<!-- ================= HEADER ================= -->
+<header>
+  <div>
+    <div class="logo">4096<span>▚</span></div>
+  </div>
+  <div>
+    <div style="font-weight:700;letter-spacing:1.5px;font-size:17px;line-height:1">LUCA HELGERT</div>
+    <div class="role">Technical Artist // Game 3D Effects Designer</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="stat mono">GAMES SHIPPED<br><b>24 in &lt;2 YEARS</b></div>
+  <div class="stat mono">BASE OF OPS<br><b>TOKYO, JP</b></div>
+  <a class="btn ghost" href="index.html">Classic Portfolio</a>
+  <a class="btn red" href="mailto:luca.helgert@icloud.com">Contact</a>
+</header>
+
+<main>
+  <!-- ================= INVENTORY ================= -->
+  <aside id="inventory">
+    <div class="panelhead"><span>▚ Inventory</span><b>ITEMS</b></div>
+    <div id="items"></div>
+    <div id="skills">
+      <div class="panelhead"><span>▚ Cyberware</span><b>SKILLS</b></div>
+      <div>
+        <span class="chip"><b>Unity / C#</b> 3 YRS</span>
+        <span class="chip">SHADERS &amp; MATERIALS</span>
+        <span class="chip">VFX / PARTICLES</span>
+        <span class="chip"><b>Blender</b></span>
+        <span class="chip">WORLD MACHINE</span>
+        <span class="chip">PHOTOSHOP / ILLUSTRATOR</span>
+        <span class="chip">VIDEO PRODUCTION</span>
+        <span class="chip">JP <b>N2</b> · DE NATIVE · EN FLUENT</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= STAGE ================= -->
+  <section id="stage">
+    <canvas id="gl"></canvas>
+    <div id="stagehud">
+      <div class="big">GUILTY LANE — SET PIECE 01</div>
+      <div class="sub mono">LIVE 3D // EXPORTED FROM THE ACTUAL GAME</div>
+    </div>
+    <div id="hint" class="mono">DRAG orbit · SCROLL/PINCH zoom · CLICK parts to inspect</div>
+    <div id="mobilebar">
+      <button class="btn ghost" id="mbInv">Inventory</button>
+      <button class="btn ghost" id="mbInsp">Inspector</button>
+    </div>
+    <div id="layers">
+      <button class="lbtn on" data-layer="composite">Composite</button>
+      <button class="lbtn" data-layer="albedo">Albedo</button>
+      <button class="lbtn" data-layer="normals">Normals</button>
+      <button class="lbtn" data-layer="wire">Wireframe</button>
+      <button class="lbtn warn" id="doorBtn">Door: Closed</button>
+    </div>
+  </section>
+
+  <!-- ================= INSPECTOR ================= -->
+  <aside id="inspector">
+    <div class="panelhead"><span>▚ Inspector</span><b>UNITY-STYLE</b></div>
+    <div id="insp-body"></div>
+  </aside>
+</main>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+
+/* ============ DATA — Luca's real projects ============ */
+const PROJECTS = [
+  { id:'trolley', icon:'🚃', name:'TROLLEY PROBLEM FPS', type:'Game · Hackathon', rar:'LEGENDARY',
+    desc:'The trolley problem, rebuilt as a full first-person 3D game for a hackathon — and it won. The core system: 12 junctions means 2¹² = 4,096 possible track layouts. Solved endless track generation with a domino system — each track segment spawns only the next piece the player needs. No memory bloat, no weeks of hand-placing rails.',
+    kv:[['Award','Hackathon Winner'],['Engine','Unity / C#'],['Signature system','4,096-track domino spawner'],['Role','Programmer']] },
+  { id:'guilty', icon:'🚪', name:'GUILTY LANE', type:'Game · Tokyo Game Show', rar:'ICONIC',
+    desc:'Exhibited at Tokyo Game Show. Luca was one of the main programmers and wrote most of the gameplay systems in C#. The 3D set piece in the center of this page is exported directly from Guilty Lane — orbit it, strip its layers, click its parts. That is the portfolio, not a screenshot of it.',
+    kv:[['Exhibited','Tokyo Game Show'],['Engine','Unity / C#'],['Role','Main Programmer'],['On this page','Live 3D set piece (center stage)']] },
+  { id:'worldmachine', icon:'🏔️', name:'WORLD MACHINE TERRAIN', type:'Technical Art · Procedural', rar:'EPIC',
+    desc:'A Skyrim-inspired fantasy mountain range built entirely with node-based procedural generation in World Machine — zero hand-modelled 3D. Proof of the technical-art mindset: build the system that builds the world.',
+    kv:[['Tool','World Machine'],['Technique','Node-based procedural terrain'],['Modelling','None — fully procedural']] },
+  { id:'kumo', icon:'🕷️', name:'KUMO VS MAHOU', type:'Game Project', rar:'RARE',
+    desc:'Full game project — gameplay footage and details live on the classic portfolio.',
+    kv:[['Details','Classic portfolio → index.html']] },
+  { id:'kiwi', icon:'🥝', name:'KIWI', type:'Game Project', rar:'RARE',
+    desc:'The kiwi game. Every great studio has a bird era. Full project on the classic portfolio.',
+    kv:[['Details','Classic portfolio → index.html']] },
+  { id:'archive', icon:'🗄️', name:'THE ARCHIVE — 24 GAMES', type:'Collection', rar:'EPIC',
+    desc:'24 finished games in under 2 years — including a Star Wars shooter, Hexe, Snake Island, Territory and more. Finishing is the skill. The full grid, with footage of every game, is on the classic portfolio.',
+    kv:[['Count','24 games'],['Timespan','< 2 years'],['Full grid','Classic portfolio → index.html']] },
+];
+
+/* ============ INVENTORY UI ============ */
+const itemsEl = document.getElementById('items');
+const inspEl  = document.getElementById('insp-body');
+PROJECTS.forEach((p,i)=>{
+  const b=document.createElement('button');
+  b.className='item rar-'+p.rar+(i===1?' sel':''); b.dataset.id=p.id;
+  b.innerHTML=`<div class="ic">${p.icon}</div><div><div class="nm">${p.name}</div><div class="tp">${p.rar} · ${p.type}</div></div>`;
+  b.onclick=()=>{ selectProject(p.id); document.body.classList.remove('show-inv'); };
+  itemsEl.appendChild(b);
+});
+function selectProject(id){
+  const p=PROJECTS.find(x=>x.id===id); if(!p) return;
+  document.querySelectorAll('.item').forEach(el=>el.classList.toggle('sel',el.dataset.id===id));
+  inspEl.innerHTML = `
+    <div class="rar" style="color:var(--${p.rar==='LEGENDARY'?'y':p.rar==='ICONIC'?'r':'c'})">${p.rar} ITEM</div>
+    <h2>${p.name}</h2>
+    <p>${p.desc}</p>
+    ${p.kv.map(([k,v])=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`).join('')}
+    <div class="acts">
+      <a class="btn" href="index.html">Full case study → classic portfolio</a>
+    </div>
+    <div id="objbox">
+      <div class="panelhead" style="padding-left:0"><span>▚ Scene Object</span></div>
+      <div class="mono" id="objinfo">Click any part of the 3D set piece to inspect it here.</div>
+    </div>`;
+}
+selectProject('guilty');
+
+/* ============ THREE — Guilty Lane set piece ============ */
+const canvas = document.getElementById('gl');
+const stage  = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a0c);
+scene.fog = new THREE.Fog(0x0a0a0c, 18, 40);
+const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+camera.position.set(7.5, 5.2, 9.5);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = .06;
+controls.maxDistance = 22; controls.minDistance = 2.5; controls.maxPolarAngle = Math.PI*.55;
+
+/* Night City light rig */
+scene.add(new THREE.AmbientLight(0x334, .8));
+const key = new THREE.DirectionalLight(0xfff2c0, 1.6); key.position.set(5,9,4); scene.add(key);
+const neonC = new THREE.PointLight(0x00f0ff, 60, 30); neonC.position.set(-6,3,-4); scene.add(neonC);
+const neonM = new THREE.PointLight(0xff003c, 40, 30); neonM.position.set(6,2,-6); scene.add(neonM);
+const grid = new THREE.GridHelper(40, 40, 0xfcee0a, 0x23232c);
+grid.position.y = -0.01; grid.material.transparent = true; grid.material.opacity = .35; scene.add(grid);
+
+/* Textures — the game's own atlases (names matched to FBX materials) */
+const texFor = {};
+function loadTex(file){
+  const t = new THREE.TextureLoader().load(file);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.NearestFilter;           /* Blockbench-crisp */
+  t.generateMipmaps = false; t.minFilter = THREE.NearestFilter;
+  return t;
+}
+['box','small','texture'].forEach(n=> texFor[n]=loadTex(n+'.png'));
+texFor['texture_1'] = texFor['texture'];
+
+const meshes = [];
+let doorObj = null, doorClosedPos = null, doorOpen = false;
+new FBXLoader().load('forchoomba.fbx', root=>{
+  root.traverse(o=>{
+    if(o.isMesh){
+      const matName = (o.material && o.material.name) ? o.material.name : 'texture';
+      const map = texFor[matName] || texFor['texture'];
+      o.material = new THREE.MeshStandardMaterial({ map, roughness:.85, metalness:.05 });
+      o.userData.matName = matName;
+      meshes.push(o);
+    }
+    if(o.name && o.name.toUpperCase().includes('MOVING_DOOR')) doorObj = o;
+  });
+  /* center + scale to stage */
+  const box3 = new THREE.Box3().setFromObject(root);
+  const size = box3.getSize(new THREE.Vector3());
+  const center = box3.getCenter(new THREE.Vector3());
+  const s = 9 / Math.max(size.x, size.y, size.z);
+  root.scale.setScalar(s);
+  root.position.set(-center.x*s, -box3.min.y*s, -center.z*s);
+  scene.add(root);
+  if(doorObj){ doorClosedPos = doorObj.position.clone(); }
+  document.getElementById('hint').textContent = 'DRAG orbit · SCROLL/PINCH zoom · CLICK parts to inspect — ' + meshes.length + ' meshes loaded';
+}, undefined, err=>{
+  document.getElementById('hint').textContent = '⚠ 3D FAILED TO LOAD — check forchoomba.fbx + textures sit next to this file. ('+err.message+')';
+});
+
+/* Braindance layers */
+const layerMats = {
+  composite: m => new THREE.MeshStandardMaterial({ map: texFor[m.userData.matName], roughness:.85, metalness:.05 }),
+  albedo:    m => new THREE.MeshBasicMaterial({ map: texFor[m.userData.matName] }),
+  normals:   () => new THREE.MeshNormalMaterial(),
+  wire:      () => new THREE.MeshBasicMaterial({ wireframe:true, color:0x00f0ff }),
+};
+document.querySelectorAll('#layers .lbtn[data-layer]').forEach(btn=>{
+  btn.onclick = ()=>{
+    document.querySelectorAll('#layers .lbtn[data-layer]').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    const make = layerMats[btn.dataset.layer];
+    meshes.forEach(m=>{ m.material = make(m); });
+  };
+});
+
+/* Door actuator — WIP: slides MOVING_DOOR on its local X */
+const doorBtn = document.getElementById('doorBtn');
+doorBtn.onclick = ()=>{
+  if(!doorObj || !doorClosedPos){ doorBtn.textContent='Door: not found'; return; }
+  doorOpen = !doorOpen;
+  doorBtn.textContent = doorOpen ? 'Door: Open' : 'Door: Closed';
+  doorBtn.classList.toggle('on', doorOpen);
+  const target = doorClosedPos.clone(); if(doorOpen) target.x += 1.1;
+  const from = doorObj.position.clone(); const t0 = performance.now();
+  (function anim(){ const k = Math.min(1,(performance.now()-t0)/450);
+    doorObj.position.lerpVectors(from, target, 1-Math.pow(1-k,3));
+    if(k<1) requestAnimationFrame(anim); })();
+};
+
+/* Inspector raycast */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let downAt = 0, helper = null;
+canvas.addEventListener('pointerdown', ()=> downAt = performance.now());
+canvas.addEventListener('pointerup', e=>{
+  if(performance.now()-downAt > 220) return;               /* it was a drag */
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(meshes, false)[0];
+  const info = document.getElementById('objinfo');
+  if(helper){ scene.remove(helper); helper = null; }
+  if(hit && info){
+    const m = hit.object;
+    if(m.parent) { helper = new THREE.BoxHelper(m, 0xfcee0a); scene.add(helper); }
+    const tris = m.geometry.index ? m.geometry.index.count/3 : m.geometry.attributes.position.count/3;
+    info.innerHTML = `OBJ: ${m.name || '(unnamed cube)'}<br>MAT: ${m.userData.matName}.png<br>TRIS: ${Math.round(tris)}`;
+    if(innerWidth <= 900) document.body.classList.add('show-insp');
+  }
+});
+
+/* resize + loop */
+function resize(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+renderer.setAnimationLoop(()=>{ controls.update(); renderer.render(scene, camera); });
+
+/* mobile panels */
+document.getElementById('mbInv').onclick  = ()=>{ document.body.classList.toggle('show-inv');  document.body.classList.remove('show-insp'); };
+document.getElementById('mbInsp').onclick = ()=>{ document.body.classList.toggle('show-insp'); document.body.classList.remove('show-inv'); };
+
+/* ============ BOOT SEQUENCE ============ */
+const boot = document.getElementById('boot'), fill = document.getElementById('bootfill'),
+      bErr = document.getElementById('bootErr'), bTitle = document.getElementById('bootTitle'),
+      jack = document.getElementById('jackin');
+let pct = 0;
+const bootTimer = setInterval(()=>{
+  pct += 8 + Math.random()*14;
+  if(pct >= 62 && pct < 88){ bTitle.classList.add('glitching'); bErr.textContent = '⚠ SHADER CACHE CORRUPTED — BYPASSING…'; }
+  if(pct >= 100){ pct = 100; clearInterval(bootTimer);
+    bTitle.classList.remove('glitching'); bErr.textContent = 'RENDER RESTORED BY: L. HELGERT — TECHNICAL ARTIST';
+    jack.style.visibility = 'visible'; }
+  fill.style.width = pct + '%';
+}, 110);
+jack.onclick = ()=>{ boot.style.transition='opacity .35s'; boot.style.opacity='0'; setTimeout(()=>boot.remove(), 380); };
+</script>
+</body>
+</html>
